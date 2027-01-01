@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>储粮仓配给单 · 坚忍烁号补给处</title>
+<style>
+  :root{
+    --bg:#fffaf2; --card:#ffffff; --ink:#3a2e25; --muted:#8b8076;
+    --orange:#ff9f43; --orange-deep:#e8842a; --green:#3fae6a; --red:#e1584b;
+    --line:#f0e4d4; --soft:#fff3e2;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    line-height:1.55;font-size:17px;
+  }
+  .wrap{max-width:680px;margin:0 auto;padding:18px 14px 48px;}
+  .head{
+    background:linear-gradient(135deg,#ffb347,#ff8c42);color:#fff;
+    border-radius:20px;padding:18px 20px;box-shadow:0 6px 18px rgba(255,140,66,.28);
+  }
+  .head h1{margin:0;font-size:22px;letter-spacing:.5px;}
+  .head p{margin:6px 0 0;font-size:13px;opacity:.95;}
+  .bar{
+    display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px;font-size:13px;color:var(--muted);
+  }
+  .bar span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:16px 16px 14px;margin-top:14px;box-shadow:0 2px 8px rgba(180,150,110,.08);
+  }
+  .qno{
+    display:inline-block;background:var(--soft);color:var(--orange-deep);
+    font-size:12px;border-radius:999px;padding:2px 10px;margin-bottom:8px;font-weight:700;
+  }
+  .qtext{font-size:18px;margin:0 0 12px;}
+  .kw{color:var(--orange-deep);font-weight:700;}
+  .ans-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .ans-item{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--muted);}
+  input[type=number]{
+    width:86px;font-size:20px;padding:8px 10px;border:2px solid var(--line);
+    border-radius:12px;text-align:center;color:var(--ink);background:#fffdf9;
+    outline:none;font-family:inherit;
+  }
+  input[type=number]:focus{border-color:var(--orange);}
+  input[type=number]:disabled{background:#f6f1ea;}
+  .hint{font-size:13px;color:var(--muted);margin:8px 0 0;}
+  .fb{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:15px;display:none;}
+  .fb.ok{display:block;background:#e9f8ef;color:#1e7a45;border:1px solid #bfe8d0;}
+  .fb.no{display:block;background:#fdecea;color:#b23a2f;border:1px solid #f6c9c4;}
+  .fb .tip{display:block;font-size:13px;margin-top:4px;color:inherit;opacity:.85;}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;}
+  button{
+    font-family:inherit;font-size:17px;font-weight:700;border:none;border-radius:14px;
+    padding:12px 22px;cursor:pointer;transition:transform .1s ease, filter .15s ease;
+  }
+  button:active{transform:scale(.97);}
+  .btn-main{background:var(--orange);color:#fff;box-shadow:0 4px 12px rgba(255,159,67,.35);}
+  .btn-main:disabled{background:#e8ddd0;color:#a79b8d;box-shadow:none;cursor:not-allowed;}
+  .btn-ghost{background:#fff;color:var(--orange-deep);border:2px solid var(--orange);}
+  .result{
+    display:none;background:#fff;border:1px solid var(--line);border-radius:16px;
+    padding:16px;margin-top:14px;
+  }
+  .result.show{display:block;}
+  .result h2{margin:0 0 6px;font-size:20px;}
+  .result .big{font-size:34px;font-weight:800;color:var(--orange-deep);}
+  .result .sub{font-size:14px;color:var(--muted);margin-top:2px;}
+  .wrong-box{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px;}
+  .wrong-box h3{margin:0 0 8px;font-size:15px;color:var(--muted);}
+  .wrong-item{
+    font-size:14px;background:var(--soft);border-radius:10px;padding:8px 12px;margin-bottom:6px;
+    display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  }
+  .foot{margin-top:22px;font-size:12px;color:var(--muted);text-align:center;line-height:1.7;}
+  .empty-note{font-size:14px;color:var(--muted);background:var(--soft);border-radius:12px;padding:10px 12px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>🦆 储粮仓配给单</h1>
+    <p>坚忍烁号补给处 · 每天一份 · 五道配给题</p>
+  </div>
+
+  <div class="bar">
+    <span id="barDate">今日</span>
+    <span id="barStatus">未交</span>
+    <span id="barWrong">错题本 0 道</span>
+  </div>
+
+  <div id="quiz"></div>
+
+  <div class="actions" id="actions" style="display:none;">
+    <button class="btn-main" id="btnSubmit">交配给单</button>
+    <button class="btn-ghost" id="btnRetry" style="display:none;">再做一遍</button>
+  </div>
+
+  <div class="result" id="result"></div>
+
+  <div class="card wrong-box" id="wrongBox" style="display:none;">
+    <h3>📦 错题回收（重新试一次）</h3>
+    <div id="wrongList"></div>
+  </div>
+
+  <div class="foot">
+    每道题都是储粮仓真的在分的：罐头装木箱、面包装袋、饮用水装桶。<br>
+    做完了找爸爸确认，可回仪表盘加 XP。<br>—— 🦆 嘎嘎
+  </div>
+</div>
+
+<script>
+/* ============================== 基础工具 ============================== */
+const KEY = 'x1_explore_data';
+
+function todayStr(){
+  const d = new Date();
+  const p = n => String(n).padStart(2,'0');
+  return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate());
+}
+
+function hashStr(s){
+  let h = 2166136261;
+  for(let i=0;i<s.length;i++){
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+/* ============================== 数据存储（合并写 x1_explore_data） ============================== */
+function loadAll(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    return raw ? JSON.parse(raw) : {};
+  }catch(e){ return {}; }
+}
+function readSupply(){
+  const all = loadAll();
+  const s = all.supply || {};
+  if(!Array.isArray(s.history)) s.history = [];
+  if(!Array.isArray(s.wrongs)) s.wrongs = [];
+  if(!s.byDate) s.byDate = {};
+  return s;
+}
+function writeSupply(s){
+  const all = loadAll();
+  all.supply = s;
+  try{ localStorage.setItem(KEY, JSON.stringify(all)); }
+  catch(e){ console.warn('保存失败', e); }
+}
+
+/* ============================== 题目生成 ============================== */
+const SCENES = [
+  { tag:'1号仓·番茄罐头', sm:'罐', pk:'箱', verb:'装' },
+  { tag:'2号仓·罐头',     sm:'罐', pk:'箱', verb:'装' },
+  { tag:'3号仓·面包',     sm:'袋', pk:'箱', verb:'装' },
+  { tag:'4号仓·饮用水',   sm:'瓶', pk:'箱', verb:'装' },
+  { tag:'补给飞船',       sm:'份', pk:'货架', verb:'放' }
+];
+
+function genQuestions(dateSeed){
+  const rnd = mulberry32(hashStr(dateSeed + '#supply'));
+  const out = [];
+  const seen = new Set();
+
+  function pickScene(i){ return SCENES[(Math.floor(rnd()*SCENES.length) + i) % SCENES.length]; }
+
+  function pushQ(spec){
+    const key = spec.total + '/' + spec.divisor;
+    if(seen.has(key)) return false;
+    seen.add(key);
+    spec.scene = pickScene(out.length);
+    out.push(spec);
+    return true;
+  }
+
+  // 1) 整十口算：如 80÷20
+  for(let tries=0; tries<40 && out.length < 1; tries++){
+    const d = (1 + Math.floor(rnd()*8)) * 10;      // 10~80
+    const q = 2 + Math.floor(rnd()*8);             // 2~9
+    pushQ({ total: d*q, divisor: d, quotient: q, remainder: 0 });
+  }
+  // 2) 两位数除数、整除：如 96÷12
+  for(let tries=0; tries<60 && out.length < 2; tries++){
+    const d = 11 + Math.floor(rnd()*18);           // 11~28
+    const q = 3 + Math.floor(rnd()*10);            // 3~12
+    if(d*q > 999) continue;
+    pushQ({ total: d*q, divisor: d, quotient: q, remainder: 0 });
+  }
+  // 3) 两位数除数、有余数、两位数被除数
+  for(let tries=0; tries<80 && out.length < 3; tries++){
+    const d = 11 + Math.floor(rnd()*18);
+    const q = 2 + Math.floor(rnd()*6);
+    const r = 1 + Math.floor(rnd()*(d-2));
+    const total = d*q + r;
+    if(total > 99 || total < 30) continue;
+    pushQ({ total, divisor: d, quotient: q, remainder: r });
+  }
+  // 4) 三位数被除数、两位数除数、有余数
+  for(let tries=0; tries<120 && out.length < 4; tries++){
+    const d = 12 + Math.floor(rnd()*27);           // 12~38
+    const q = 4 + Math.floor(rnd()*16);            // 4~19
+    const r = 1 + Math.floor(rnd()*(d-2));
+    const total = d*q + r;
+    if(total < 100 || total > 999) continue;
+    pushQ({ total, divisor: d, quotient: q, remainder: r });
+  }
+  // 5) 三位数 ÷ 两位数，整除或小余数
+  for(let tries=0; tries<120 && out.length < 5; tries++){
+    const d = 12 + Math.floor(rnd()*24);
+    const q = 5 + Math.floor(rnd()*14);
+    const r = rnd() < .5 ? 0 : 1 + Math.floor(rnd()*(Math.min(d-2, 9)));
+    const total = d*q + r;
+    if(total < 100 || total > 999) continue;
+    pushQ({ total, divisor: d, quotient: q, remainder: r });
+  }
+  // 兜底（极少触发）
+  while(out.length < 5){
+    const d = 12 + Math.floor(rnd()*20);
+    const q = 4 + Math.floor(rnd()*10);
+    const r = Math.floor(rnd()*d);
+    pushQ({ total: d*q + r, divisor: d, quotient: q, remainder: r });
+  }
+  return out;
+}
+
+/* ============================== 页面状态 ============================== */
+const TODAY = todayStr();
+const supply = readSupply();
+let questions = genQuestions(TODAY);
+let submitted = false;
+let wrongFlags = [];
+
+/* ============================== 渲染 ============================== */
+const quizEl = document.getElementById('quiz');
+const actionsEl = document.getElementById('actions');
+const btnSubmit = document.getElementById('btnSubmit');
+const btnRetry = document.getElementById('btnRetry');
+const resultEl = document.getElementById('result');
+const wrongBoxEl = document.getElementById('wrongBox');
+const wrongListEl = document.getElementById('wrongList');
+
+function renderBar(){
+  document.getElementById('barDate').textContent = '📅 ' + TODAY;
+  const rec = supply.byDate[TODAY];
+  document.getElementById('barStatus').textContent = rec && rec.done ? '今日已交 ✅' : '今日未交';
+  document.getElementById('barWrong').textContent = '错题本 ' + supply.wrongs.length + ' 道';
+}
+
+function renderQuiz(){
+  quizEl.innerHTML = '';
+  questions.forEach((q,i)=>{
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="qno">第 ${i+1} 题 · ${q.scene.tag}</div>
+      <p class="qtext">
+        ${q.scene.tag}有 <span class="kw">${q.total}</span> ${q.scene.sm}，
+        每 <span class="kw">${q.divisor}</span> ${q.scene.sm}${q.scene.verb}一${q.scene.pk}，
+        能装满几${q.scene.pk}？还剩几${q.scene.sm}？
+      </p>
+      <div class="ans-row">
+        <div class="ans-item">商 <input type="number" inputmode="numeric" id="q${i}" min="0" placeholder="?"></div>
+        <div class="ans-item">余数 <input type="number" inputmode="numeric" id="r${i}" min="0" placeholder="0"></div>
+      </div>
+      <p class="hint">除不尽就把余数填上；正好除尽，余数填 0。</p>
+      <div class="fb" id="fb${i}"></div>
+    `;
+    quizEl.appendChild(card);
+  });
+}
+
+/* ============================== 提交批改 ============================== */
+function submitQuiz(){
+  if(submitted) return;
+  submitted = true;
+  wrongFlags = [];
+
+  let correct = 0;
+
+  questions.forEach((q,i)=>{
+    const qVal = document.getElementById('q'+i).value.trim();
+    const rVal = document.getElementById('r'+i).value.trim();
+    const fb = document.getElementById('fb'+i);
+    const ok = qVal !== '' && rVal !== '' &&
+               Number(qVal) === q.quotient && Number(rVal) === q.remainder;
+    if(ok){ correct++; wrongFlags.push(false); }
+    else { wrongFlags.push(true); }
+
+    document.getElementById('q'+i).disabled = true;
+    document.getElementById('r'+i).disabled = true;
+
+    if(ok){
+      fb.className = 'fb ok';
+      fb.innerHTML = `✅ 对了！${q.divisor} × ${q.quotient} = ${q.divisor*q.quotient}，${q.total} − ${q.divisor*q.quotient} = ${q.remainder}。`;
+    } else {
+      fb.className = 'fb no';
+      fb.innerHTML = `❌ 再试一次：先估 ${q.divisor} × 几 最接近 ${q.total}，不能超过它。
+        <span class="tip">正确算式：${q.total} ÷ ${q.divisor} = ${q.quotient}${q.remainder ? ' …… ' + q.remainder : '（整除）'}</span>`;
+    }
+  });
+
+  const firstTryRate = correct;
+  const rec = {
+    date: TODAY,
+    done: true,
+    firstTry: firstTryRate,
+    total: questions.length,
+    at: Date.now()
+  };
+  supply.byDate[TODAY] = rec;
+  supply.lastDate = TODAY;
+
+  // 错题进回收雷达（去重：同一题同一除数）
+  questions.forEach((q,i)=>{
+    if(!wrongFlags[i]) return;
+    const key = q.total + '/' + q.divisor;
+    const exists = supply.wrongs.some(w=> w.key === key);
+    if(!exists){
+      supply.wrongs.push({
+        key, total: q.total, divisor: q.divisor,
+        quotient: q.quotient, remainder: q.remainder,
+        tag: q.scene.tag, date: TODAY
+      });
+    }
+  });
+  if(supply.wrongs.length > 60) supply.wrongs = supply.wrongs.slice(-60);
+  writeSupply(supply);
+
+  // 结果
+  resultEl.className = 'result show';
+  resultEl.innerHTML = `
+    <h2>📝 今日配给单已交</h2>
+    <div class="big">${correct} / ${questions.length}</div>
+    <div class="sub">试商一次到率：${firstTryRate} / ${questions.length}（第一次就答对的题数）</div>
+    <div class="sub">${correct === questions.length ? '全对！这 5 道一次过——找爸爸确认，可去仪表盘加 XP。' : '错题已自动收进「错题回收」。明天再来交一份。'}</div>
+  `;
+
+  renderBar();
+  renderWrongs();
+  btnSubmit.disabled = true;
+  btnSubmit.textContent = '已交';
+  btnRetry.style.display = 'inline-block';
+  resultEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function renderWrongs(){
+  if(supply.wrongs.length === 0){
+    wrongBoxEl.style.display = 'none';
+    return;
+  }
+  wrongBoxEl.style.display = 'block';
+  const last = supply.wrongs.slice(-5).reverse();
+  wrongListEl.innerHTML = last.map(w => `
+    <div class="wrong-item">
+      <span>${w.total} ÷ ${w.divisor} = ${w.quotient}${w.remainder ? ' … ' + w.remainder : ''}</span>
+      <span>${w.tag} · ${w.date}</span>
+    </div>
+  `).join('');
+}
+
+function resetQuiz(){
+  submitted = false;
+  wrongFlags = [];
+  questions = genQuestions(TODAY + '#' + Date.now());
+  renderQuiz();
+  resultEl.className = 'result';
+  resultEl.innerHTML = '';
+  btnSubmit.disabled = false;
+  btnSubmit.textContent = '交配给单';
+  btnRetry.style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ============================== 启动 ============================== */
+function boot(){
+  renderBar();
+  renderQuiz();
+  renderWrongs();
+  actionsEl.style.display = 'flex';
+
+  const rec = supply.byDate[TODAY];
+  if(rec && rec.done){
+    submitted = true;
+    resultEl.className = 'result show';
+    resultEl.innerHTML = `
+      <h2>📝 今日配给单已交</h2>
+      <div class="big">${rec.firstTry} / ${rec.total || 5}</div>
+      <div class="sub">试商一次到率：${rec.firstTry} / ${rec.total || 5}</div>
+      <div class="sub">明天再来领下一份配给单。</div>
+    `;
+    btnSubmit.disabled = true;
+    btnSubmit.textContent = '已交';
+    btnRetry.style.display = 'inline-block';
+  }
+}
+
+btnSubmit.addEventListener('click', submitQuiz);
+btnRetry.addEventListener('click', resetQuiz);
+boot();
+</script>
+</body>
+</html>
