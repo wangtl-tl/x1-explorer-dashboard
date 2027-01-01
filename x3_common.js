@@ -126,6 +126,61 @@ function overlay(inner){
   return {mask:mask,panel:panel};
 }
 
+/* ---------- 回写星星到嘎嘎小屋（电脑端） ---------- */
+/*
+ * 三款游戏部署在 GitHub Pages（github.io 域），嘎嘎小屋在电脑端（tunnelmole 随机域名）。
+ * 跨域写不了 localStorage，也猜不到小屋地址 → 从同域 latest.json 读小屋当前地址。
+ * 小屋地址存本地缓存 x3_cabin_url 兜底（latest.json 读失败时用）。
+ */
+var CABIN_URL_CACHE_KEY='x3_cabin_url';
+function getCabinUrl(cb){
+  // 1) 同域 latest.json（gaga.html 与游戏同在 wangtl-tl.github.io/x1-explorer-dashboard/）
+  var tryLatest=function(){
+    try{
+      var xhr=new XMLHttpRequest();
+      xhr.open('GET','latest.json?_='+Date.now(),true);
+      xhr.timeout=4000;
+      xhr.onreadystatechange=function(){
+        if(xhr.readyState!==4) return;
+        if(xhr.status===200){
+          try{
+            var d=JSON.parse(xhr.responseText);
+            if(d&&d.url){ lsSet(CABIN_URL_CACHE_KEY,d.url); cb(d.url); return; }
+          }catch(e){}
+        }
+        // latest.json 失败 → 用缓存兜底
+        var cached=lsGet(CABIN_URL_CACHE_KEY,null);
+        if(cached){ cb(cached); } else { cb(null); }
+      };
+      xhr.send();
+    }catch(e){ cb(null); }
+  };
+  tryLatest();
+}
+function syncStarsToCabin(game,correct){
+  if(!correct||correct<=0) return;
+  getCabinUrl(function(url){
+    if(!url) return; // 拿不到小屋地址就静默跳过，不打扰孩子
+    var payload={stars:correct, source:game};
+    try{
+      var xhr=new XMLHttpRequest();
+      xhr.open('POST',url.replace(/\/$/,'')+'/api/stars/add',true);
+      xhr.setRequestHeader('Content-Type','application/json');
+      xhr.timeout=8000;
+      xhr.onreadystatechange=function(){
+        if(xhr.readyState!==4) return;
+        if(xhr.status===200){
+          try{
+            var d=JSON.parse(xhr.responseText);
+            if(d&&d.ok){ toast('⭐ '+d.added+' 已存入嘎嘎小屋（现在 '+d.stars+' 星 · '+d.level+'）'); }
+          }catch(e){}
+        }
+        // 失败静默，不打断游戏结算
+      };
+      xhr.send(JSON.stringify(payload));
+    }catch(e){}
+  });
+}
 /* ---------- 🎁 宝箱仪式 ---------- */
 function rollRarity(){
   var r=Math.random()*100;
@@ -142,6 +197,8 @@ function settle(opts){
   var game=opts.game||'shishang', name=opts.name||'探险';
   var correct=Math.min(roundHits[game]||0,10);
   roundHits[game]=0;
+  /* 回写星星到嘎嘎小屋（电脑端进度存档）：答对几题 = 加几星 */
+  if(correct>0){ syncStarsToCabin(game,correct); }
   if(correct===0&&pending.length===0){ pending=[]; return; }
   /* 段位结算 */
   var rank=jget('x3_rank',{week:weekKey(),pts:0});
